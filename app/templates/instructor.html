@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block content %}
+<div x-data="instructorApp()" class="space-y-8 fade-in">
+  <!-- Session Setup Card -->
+  <section class="card" aria-labelledby="session-setup-heading">
+    <div class="card-header">
+      <h2 id="session-setup-heading" class="card-title">Session Setup</h2>
+      <span class="badge" x-show="!sessionId">New</span>
+      <span class="badge success" x-show="sessionId">Active</span>
+      <div class="ml-auto flex items-center gap-3" x-show="sessionId">
+        <div class="text-right">
+          <p class="subtle">Session Code</p>
+          <p class="text-xl font-bold tracking-wider" x-text="sessionCode || '-' "></p>
+        </div>
+        <button class="btn soft text-[.65rem]" @click="copySessionCode" x-show="sessionCode">Copy</button>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-5 gap-5">
+      <div class="md:col-span-1">
+        <label class="label" for="courseCode">Course Code</label>
+        <input id="courseCode" x-model="courseCode" class="input" placeholder="e.g. CS101" />
+      </div>
+      <div class="md:col-span-1">
+        <label class="label" for="adminKey">Admin Key</label>
+        <input id="adminKey" x-model="adminKey" type="password" class="input" placeholder="••••••" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="label" for="quizFile">Quiz File</label>
+        <div class="flex gap-2">
+          <select id="quizFile" x-model="quizFile" class="input">
+            <option value="">Select quiz…</option>
+            <template x-for="q in quizzes" :key="q"><option :value="q" x-text="q"></option></template>
+          </select>
+          <button class="btn outline" @click="loadQuiz" :disabled="!quizFile">Load</button>
+        </div>
+        <p class="text-[0.6rem] mt-1 text-slate-500" x-show="!quizzes.length && sessionId">No quizzes found in /quizzes</p>
+      </div>
+      <div class="md:col-span-1 flex items-end">
+        <button class="btn w-full" @click="createSession" x-show="!sessionId">Create Session</button>
+        <button class="btn soft w-full" @click="reloadQuizzes" x-show="sessionId">Refresh Quizzes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Question Navigator & Display -->
+  <section class="grid lg:grid-cols-3 gap-8" x-show="sessionId && questions.length">
+    <!-- Navigator -->
+    <div class="space-y-6 lg:col-span-1">
+      <div class="card" aria-labelledby="question-nav-heading">
+        <div class="card-header">
+          <h3 id="question-nav-heading" class="card-title">Questions</h3>
+          <span class="badge accent" x-text="questions.length + ' total'"></span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <template x-for="q in questions" :key="q.index">
+            <button @click="openQuestion(q.index)" class="btn soft !px-2 !py-1 text-[0.65rem]" :class="q.index===currentIndex ? 'outline' : ''" x-text="q.index+1" :aria-current="q.index===currentIndex"></button>
+          </template>
+        </div>
+      </div>
+      <div class="card" x-show="leaderboard.length" aria-live="polite">
+        <div class="card-header">
+          <h3 class="card-title">Leaderboard</h3>
+          <button class="btn soft !px-2 !py-1 text-[0.55rem] ml-auto" @click="refreshLeaderboard">Refresh</button>
+        </div>
+        <table class="leaderboard">
+          <thead><tr><th>#</th><th>Name</th><th>Score</th><th>Time</th></tr></thead>
+          <tbody>
+            <template x-for="(row, idx) in leaderboard" :key="row.name">
+              <tr :class="'rank-' + (idx+1)" class="transition">
+                <td x-text="idx+1"></td>
+                <td x-text="row.name"></td>
+                <td x-text="row.score"></td>
+                <td x-text="Math.round(row.time_ms/1000)+'s'"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Display -->
+    <div class="lg:col-span-2 space-y-6" x-show="currentIndex!==null">
+      <div class="card" aria-labelledby="current-question-heading">
+        <div class="card-header">
+          <h3 id="current-question-heading" class="card-title flex-1" x-text="'Question ' + (currentIndex+1)"></h3>
+          <div class="flex gap-2">
+            <button class="btn warn !py-1 !px-2 text-[0.65rem]" @click="closeQuestion">Close</button>
+            <button class="btn success !py-1 !px-2 text-[0.65rem]" @click="toggleReveal">Reveal</button>
+            <button class="btn outline !py-1 !px-2 text-[0.65rem]" @click="refreshLeaderboard">Top 5</button>
+          </div>
+        </div>
+        <h4 class="font-semibold text-lg tracking-wide mb-2" x-text="currentQuestion?.prompt"></h4>
+        <div class="relative" x-show="currentQuestion?.code">
+          <pre class="mt-3"><button class="copy-btn" @click="copyCode">Copy</button><code class="language-python" x-text="currentQuestion?.code"></code></pre>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4 mt-6">
+          <template x-for="c in currentQuestion?.choices" :key="c.label">
+            <div class="p-4 rounded-xl border flex items-start gap-3 text-sm" :class="reveal && c.is_correct ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-700 bg-slate-800/40'">
+              <div class="h-7 w-7 rounded-md flex items-center justify-center text-[0.7rem] font-semibold" :class="reveal && c.is_correct ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-200'" x-text="c.label"></div>
+              <div class="flex-1 leading-relaxed" x-text="c.text"></div>
+              <div x-show="reveal && c.is_correct" class="text-emerald-400 text-sm font-bold">✔</div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+function instructorApp(){
+  return {
+    courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [],
+    loadQuizzes(){ fetch('/instructor/quizzes', {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.quizzes=d) },
+    reloadQuizzes(){ this.loadQuizzes(); },
+    createSession(){ if(!this.adminKey){ alert('Admin key required'); return; } fetch('/instructor/session',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({course_code:this.courseCode||'COURSE'})}).then(r=>r.json()).then(d=>{this.sessionId=d.id;this.sessionCode=d.session_code; this.loadQuizzes();});},
+    loadQuiz(){ if(!this.quizFile) return; fetch(`/instructor/session/${this.sessionId}/load-quiz`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({filename:this.quizFile})}).then(r=>r.json()).then(()=>{ this.fetchQuestions(); }); },
+    fetchQuestions(){ fetch(`/instructor/session/${this.sessionId}/quiz`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{this.questions=d.questions;}); },
+    openQuestion(i){ fetch(`/instructor/session/${this.sessionId}/open`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({index:i})}).then(()=>{ this.currentIndex=i; this.currentQuestion=this.questions.find(q=>q.index===i); this.reveal=false; this.$nextTick(()=>{ window.hljs && document.querySelectorAll('pre code').forEach(el=>hljs.highlightElement(el)); });}); },
+    closeQuestion(){ fetch(`/instructor/session/${this.sessionId}/close`,{method:'POST',headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>console.log('closed',d)); },
+    toggleReveal(){ this.reveal=!this.reveal; },
+    refreshLeaderboard(){ fetch(`/instructor/session/${this.sessionId}/leaderboard`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.leaderboard=d); },
+    copySessionCode(){ if(!this.sessionCode) return; navigator.clipboard.writeText(this.sessionCode); },
+    copyCode(){ const el=document.querySelector('pre code'); if(!el) return; navigator.clipboard.writeText(el.innerText); },
+  }
+}
+</script>
+{% endblock %}

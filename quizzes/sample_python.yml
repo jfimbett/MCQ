@@ -1,0 +1,200 @@
+slug: sample-python-extended
+title: Python Fundamentals Mega Quiz
+description: 20 assorted Python multiple-choice questions covering syntax, data structures, functions, and gotchas.
+questions:
+  - prompt: What is the output of len([1, 2, 3])?
+    code: |
+      nums = [1, 2, 3]
+      print(len(nums))
+    choices:
+      - {label: A, text: '2', is_correct: false}
+      - {label: B, text: '3', is_correct: true}
+      - {label: C, text: 'len', is_correct: false}
+      - {label: D, text: 'TypeError', is_correct: false}
+  - prompt: What does this list comprehension produce?
+    code: |
+      result = [i*i for i in range(3)]
+      print(result)
+    choices:
+      - {label: A, text: '[0, 1, 4]', is_correct: true}
+      - {label: B, text: '[1, 4, 9]', is_correct: false}
+      - {label: C, text: 'Generator', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What is printed?
+    code: |
+      x = 'abc'
+      print(x[::-1])
+    choices:
+      - {label: A, text: 'abc', is_correct: false}
+      - {label: B, text: 'cba', is_correct: true}
+      - {label: C, text: 'bac', is_correct: false}
+      - {label: D, text: 'IndexError', is_correct: false}
+  - prompt: What is the type of value?
+    code: |
+      value = (x for x in range(5))
+      print(type(value).__name__)
+    choices:
+      - {label: A, text: 'list', is_correct: false}
+      - {label: B, text: 'tuple', is_correct: false}
+      - {label: C, text: 'generator', is_correct: true}
+      - {label: D, text: 'range', is_correct: false}
+  - prompt: What gets printed?
+    code: |
+      d = {'a': 1}
+      print(d.get('b', 99))
+    choices:
+      - {label: A, text: 'KeyError', is_correct: false}
+      - {label: B, text: 'None', is_correct: false}
+      - {label: C, text: '99', is_correct: true}
+      - {label: D, text: '1', is_correct: false}
+  - prompt: What is the value of total?
+    code: |
+      def add(x, y, z=0):
+          return x + y + z
+      total = add(2, 3)
+      print(total)
+    choices:
+      - {label: A, text: '2', is_correct: false}
+      - {label: B, text: '3', is_correct: false}
+      - {label: C, text: '5', is_correct: true}
+      - {label: D, text: 'TypeError', is_correct: false}
+  - prompt: What is printed?
+    code: |
+      def f(values=[]):
+          values.append(len(values))
+          return values
+      a = f()
+      b = f()
+      print(b)
+    choices:
+      - {label: A, text: '[0]', is_correct: false}
+      - {label: B, text: '[0, 1]', is_correct: true}
+      - {label: C, text: '[1, 2]', is_correct: false}
+      - {label: D, text: '[]', is_correct: false}
+  - prompt: What is the set length?
+    code: |
+      s = {1, 2, 2, 3}
+      print(len(s))
+    choices:
+      - {label: A, text: '2', is_correct: false}
+      - {label: B, text: '3', is_correct: true}
+      - {label: C, text: '4', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: Output?
+    code: |
+      try:
+          1 / 0
+      except ZeroDivisionError:
+          print('A')
+      except Exception:
+          print('B')
+    choices:
+      - {label: A, text: 'A', is_correct: true}
+      - {label: B, text: 'B', is_correct: false}
+      - {label: C, text: 'A B', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What is printed?
+    code: |
+      x = [1, 2, 3]
+      y = x
+      y.append(4)
+      print(x)
+    choices:
+      - {label: A, text: '[1, 2, 3]', is_correct: false}
+      - {label: B, text: '[1, 2, 3, 4]', is_correct: true}
+      - {label: C, text: '[]', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: Slice result?
+    code: |
+      data = [10,20,30,40,50]
+      print(data[1:4])
+    choices:
+      - {label: A, text: '[10, 20, 30, 40]', is_correct: false}
+      - {label: B, text: '[20, 30, 40]', is_correct: true}
+      - {label: C, text: '[20, 30]', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: Dict comprehension output?
+    code: |
+      result = {c: ord(c) for c in 'ab'}
+      print(result)
+    choices:
+      - {label: A, text: "{'a': 97}", is_correct: false}
+      - {label: B, text: "{'a': 97, 'b': 98}", is_correct: true}
+      - {label: C, text: "{'a': 96, 'b': 97}", is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What prints?
+    code: |
+      a = [1, 2]
+      b = a[:]
+      b.append(3)
+      print(a)
+    choices:
+      - {label: A, text: '[1, 2]', is_correct: true}
+      - {label: B, text: '[1, 2, 3]', is_correct: false}
+      - {label: C, text: '[]', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: Boolean expression value?
+    code: |
+      print(bool([]) or bool(0) or bool('hello'))
+    choices:
+      - {label: A, text: 'False', is_correct: false}
+      - {label: B, text: 'True', is_correct: true}
+      - {label: C, text: 'None', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What is printed?
+    code: |
+      for i in range(3):
+          if i == 1:
+              continue
+          print(i, end=' ')
+    choices:
+      - {label: A, text: '0 1 2 ', is_correct: false}
+      - {label: B, text: '0 2 ', is_correct: true}
+      - {label: C, text: '1 2 ', is_correct: false}
+      - {label: D, text: '0 1 ', is_correct: false}
+  - prompt: f-string result?
+    code: |
+      x = 5
+      print(f"{x*2}")
+    choices:
+      - {label: A, text: 'x*2', is_correct: false}
+      - {label: B, text: '10', is_correct: true}
+      - {label: C, text: '{10}', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What is printed?
+    code: |
+      items = (n for n in range(3))
+      print(list(items))
+      print(list(items))
+    choices:
+      - {label: A, text: '[[0,1,2],[0,1,2]]', is_correct: false}
+      - {label: B, text: '[], []', is_correct: false}
+      - {label: C, text: '[0, 1, 2] then []', is_correct: true}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: String join output?
+    code: |
+      print('-'.join(['a','b','c']))
+    choices:
+      - {label: A, text: 'a-b-c', is_correct: true}
+      - {label: B, text: 'abc', is_correct: false}
+      - {label: C, text: 'a b c', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: enumerate usage
+    code: |
+      for idx, val in enumerate(['x','y']):
+          print(idx, val)
+    choices:
+      - {label: A, text: '0 x\n1 y', is_correct: true}
+      - {label: B, text: '1 x\n2 y', is_correct: false}
+      - {label: C, text: 'x 0\ny 1', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What is printed?
+    code: |
+      def foo(a, b=2, *args, **kw):
+          print(a, b, args, kw)
+      foo(1, 5, 7, 8, k=9)
+    choices:
+      - {label: A, text: '1 5 (7, 8) {"k": 9}', is_correct: true}
+      - {label: B, text: '1 2 (7, 8) {}', is_correct: false}
+      - {label: C, text: '1 5 [] {k:9}', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<form hx-post="/student/join" hx-trigger="submit" hx-target="#join-result" class="space-y-4 max-w-md">
+  <div>
+    <label class="block mb-1 text-sm font-medium">Session Code</label>
+    <input name="session_code" required class="w-full px-3 py-2 rounded bg-slate-800 border border-slate-600" />
+  </div>
+  <div>
+    <label class="block mb-1 text-sm font-medium">Name</label>
+    <input name="name" required class="w-full px-3 py-2 rounded bg-slate-800 border border-slate-600" />
+  </div>
+  <button class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded font-semibold">Join</button>
+</form>
+<div id="join-result" class="mt-4"></div>
+{% endblock %}

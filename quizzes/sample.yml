@@ -1,0 +1,8 @@
+slug: sample-python
+title: Sample Quiz
+questions:
+  - prompt: What is len([1,2,3])?
+    choices:
+      - {label: A, text: "2", is_correct: false}
+      - {label: B, text: "3", is_correct: true}
+      - {label: C, text: "len", is_correct: false}
