@@ -1,6 +1,6 @@
 """add ended column to course_sessions
 
-Revision ID: 20251008_add_ended
+Revision ID: 20251008_add_ended_column
 Revises: 
 Create Date: 2025-10-08
 """
@@ -8,7 +8,7 @@ from alembic import op
 import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
-revision = '20251008_add_ended'
+revision = '20251008_add_ended_column'
 down_revision = None
 branch_labels = None
 depends_on = None

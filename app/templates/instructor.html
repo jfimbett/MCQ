@@ -42,50 +42,52 @@
     </div>
   </section>
 
-  <!-- Question Navigator & Display -->
-  <section class="grid lg:grid-cols-3 gap-8" x-show="sessionId && questions.length">
-    <!-- Navigator -->
-    <div class="space-y-6 lg:col-span-1">
-      <div class="card" aria-labelledby="question-nav-heading">
-        <div class="card-header">
-          <h3 id="question-nav-heading" class="card-title">Questions</h3>
-          <span class="badge accent" x-text="questions.length + ' total'"></span>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <template x-for="q in questions" :key="q.index">
-            <button @click="openQuestion(q.index)" class="btn soft !px-2 !py-1 text-[0.65rem]" :class="q.index===currentIndex ? 'outline' : ''" x-text="q.index+1" :aria-current="q.index===currentIndex"></button>
-          </template>
-        </div>
+  <!-- Lobby / Navigator + Display -->
+  <section class="space-y-6" x-show="sessionId && questions.length">
+    <!-- Navigator placed above -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Questions</h3>
+        <span class="badge accent" x-text="questions.length + ' total'"></span>
       </div>
-      <div class="card" x-show="leaderboard.length" aria-live="polite">
-        <div class="card-header">
-          <h3 class="card-title">Leaderboard</h3>
-          <button class="btn soft !px-2 !py-1 text-[0.55rem] ml-auto" @click="refreshLeaderboard">Refresh</button>
-        </div>
-        <table class="leaderboard">
-          <thead><tr><th>#</th><th>Name</th><th>Score</th><th>Time</th></tr></thead>
-          <tbody>
-            <template x-for="(row, idx) in leaderboard" :key="row.name">
-              <tr :class="'rank-' + (idx+1)" class="transition">
-                <td x-text="idx+1"></td>
-                <td x-text="row.name"></td>
-                <td x-text="row.score"></td>
-                <td x-text="Math.round(row.time_ms/1000)+'s'"></td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+      <template x-if="currentIndex===null">
+        <div class="p-3 text-sm text-slate-400">Not started. Use the lobby to see who joined, then press Start.</div>
+      </template>
+      <div class="flex flex-wrap gap-2" x-show="currentIndex!==null">
+        <template x-for="q in questions" :key="q.index">
+          <button @click="openQuestion(q.index)" class="btn soft !px-2 !py-1 text-[0.65rem]" :class="q.index===currentIndex ? 'outline' : ''" x-text="q.index+1" :aria-current="q.index===currentIndex"></button>
+        </template>
       </div>
     </div>
+    <div class="grid gap-8" :class="currentIndex===null ? 'lg:grid-cols-3' : 'lg:grid-cols-1'">
+      <!-- Left column: Lobby only when not started -->
+      <div class="space-y-6 lg:col-span-1" x-show="currentIndex===null">
+      <div class="card" aria-labelledby="lobby-heading">
+        <div class="card-header">
+          <h3 id="lobby-heading" class="card-title">Lobby</h3>
+          <button class="btn success !px-2 !py-1 text-[0.65rem] ml-auto" @click="startQuiz" :disabled="!questions.length">Start</button>
+        </div>
+        <ul class="divide-y divide-slate-700" x-show="students.length">
+          <template x-for="s in students" :key="s.id">
+            <li class="py-2 px-1 text-sm flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+              <span class="text-xl leading-none" x-text="s.emoji || '🙂'" aria-hidden="true"></span>
+              <span x-text="s.name"></span>
+            </li>
+          </template>
+        </ul>
+        <div class="p-3 text-sm text-slate-400" x-show="!students.length">Waiting for students to join…</div>
+      </div>
+      </div>
+      <!-- Left column no longer shows results; they are shown on the right -->
+    
     <!-- Display -->
-    <div class="lg:col-span-2 space-y-6" x-show="currentIndex!==null">
+    <div class="space-y-6" :class="currentIndex===null ? 'lg:col-span-2' : 'lg:col-span-1'" x-show="currentIndex!==null">
       <div class="card" aria-labelledby="current-question-heading">
         <div class="card-header">
           <h3 id="current-question-heading" class="card-title flex-1" x-text="'Question ' + (currentIndex+1)"></h3>
           <div class="flex gap-2">
-            <button class="btn warn !py-1 !px-2 text-[0.65rem]" @click="closeQuestion">Close</button>
-            <button class="btn success !py-1 !px-2 text-[0.65rem]" @click="toggleReveal">Reveal</button>
-            <button class="btn outline !py-1 !px-2 text-[0.65rem]" @click="refreshLeaderboard">Top 5</button>
+            <button class="btn success !py-1 !px-2 text-[0.65rem]" @click="revealAndClose" :disabled="currentIndex===null">Reveal</button>
           </div>
         </div>
         <h4 class="font-semibold text-lg tracking-wide mb-2" x-text="currentQuestion?.prompt"></h4>
@@ -102,24 +104,79 @@
           </template>
         </div>
       </div>
+
+      <!-- Results (shown after Reveal) -->
+      <div class="grid lg:grid-cols-2 gap-6" x-show="showLeaderboard">
+        <!-- Distribution -->
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Answer Distribution</h3></div>
+          <div class="space-y-2" role="list" aria-label="Answer distribution">
+            <template x-for="r in distributionRowsWithNA" :key="r.label">
+              <div class="w-full">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center h-5 w-5 rounded" :class="r.label==='∅' ? 'bg-slate-500' : 'bg-slate-700'" x-text="r.label"></span>
+                    <span class="text-slate-300" x-text="r.text"></span>
+                  </div>
+                  <div class="text-slate-400"><span x-text="r.count"></span> (<span x-text="distributionTotal ? Math.round(r.count*100/distributionTotal) : 0"></span>%)</div>
+                </div>
+                <div class="h-3 rounded bg-slate-800 border border-slate-700 overflow-hidden">
+                  <div class="h-full" :class="r.correct ? 'bg-emerald-500' : (r.label==='∅' ? 'bg-slate-500' : 'bg-slate-600')" :style="`width: ${distributionTotal ? (r.count*100/distributionTotal) : 0}%`" aria-hidden="true"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <!-- Leaderboard -->
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Leaderboard</h3></div>
+          <table class="leaderboard">
+            <thead><tr><th>#</th><th>Name</th><th>Score</th><th>Correct</th><th>Total Time</th><th>Last Time</th></tr></thead>
+            <tbody>
+              <template x-for="(row, idx) in leaderboard" :key="row.name">
+                <tr :class="'rank-' + (idx+1)" class="transition">
+                  <td x-text="idx+1"></td>
+                  <td><span class="mr-1 text-xl align-middle" x-text="row.emoji || '🙂'"></span><span x-text="row.name"></span></td>
+                  <td x-text="row.score"></td>
+                  <td x-text="row.correct"></td>
+                  <td x-text="Math.round((row.total_time_ms||row.time_ms)/1000)+'s'"></td>
+                  <td x-text="row.last_question_time_ms!=null ? (Math.round(row.last_question_time_ms/1000)+'s') : '-' "></td>
+                </tr>
+              </template>
+              <tr x-show="!leaderboard.length">
+                <td colspan="6" class="text-slate-400">No answers yet</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="mt-4 flex justify-end">
+            <button class="btn" @click="openNextAfterLeaderboard" :disabled="currentIndex===null || currentIndex>=questions.length-1">Open Next Question</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </div>
 <script>
 function instructorApp(){
   return {
-    courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [],
+  courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [], students: [], lobbyInterval: null, showLeaderboard:false, answerCounts: {}, distributionRows: [], distributionRowsWithNA: [], distributionTotal: 0,
     loadQuizzes(){ fetch('/instructor/quizzes', {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.quizzes=d) },
     reloadQuizzes(){ this.loadQuizzes(); },
-    createSession(){ if(!this.adminKey){ alert('Admin key required'); return; } fetch('/instructor/session',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({course_code:this.courseCode||'COURSE'})}).then(r=>r.json()).then(d=>{this.sessionId=d.id;this.sessionCode=d.session_code; this.loadQuizzes();});},
+  createSession(){ if(!this.adminKey){ alert('Admin key required'); return; } fetch('/instructor/session',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({course_code:this.courseCode||'COURSE'})}).then(r=>r.json()).then(d=>{this.sessionId=d.id;this.sessionCode=d.session_code; this.loadQuizzes(); this.beginLobby();});},
     loadQuiz(){ if(!this.quizFile) return; fetch(`/instructor/session/${this.sessionId}/load-quiz`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({filename:this.quizFile})}).then(r=>r.json()).then(()=>{ this.fetchQuestions(); }); },
     fetchQuestions(){ fetch(`/instructor/session/${this.sessionId}/quiz`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{this.questions=d.questions;}); },
-    openQuestion(i){ fetch(`/instructor/session/${this.sessionId}/open`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({index:i})}).then(()=>{ this.currentIndex=i; this.currentQuestion=this.questions.find(q=>q.index===i); this.reveal=false; this.$nextTick(()=>{ window.hljs && document.querySelectorAll('pre code').forEach(el=>hljs.highlightElement(el)); });}); },
-    closeQuestion(){ fetch(`/instructor/session/${this.sessionId}/close`,{method:'POST',headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>console.log('closed',d)); },
+  openQuestion(i){ fetch(`/instructor/session/${this.sessionId}/open`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({index:i})}).then(()=>{ this.currentIndex=i; this.currentQuestion=this.questions.find(q=>q.index===i); this.reveal=false; this.showLeaderboard=false; this.$nextTick(()=>{ window.hljs && document.querySelectorAll('pre code').forEach(el=>hljs.highlightElement(el)); });}); },
+  closeQuestion(){ fetch(`/instructor/session/${this.sessionId}/close`,{method:'POST',headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{ this.answerCounts=d.counts||{}; const cq=this.currentQuestion||{choices:[]}; const counts=this.answerCounts; const baseRows=(cq.choices||[]).map(c=>({label:c.label, text:c.text, correct:!!c.is_correct, count: counts[c.label]||0})).sort((a,b)=>a.label.localeCompare(b.label)); const responded=baseRows.reduce((s,r)=>s+r.count,0); const noAns = Math.max(0, d.no_answer ?? 0); const naRow = {label:'∅', text:"Didn’t answer", correct:false, count:noAns}; this.distributionRows = baseRows; const total = responded + noAns; this.distributionRowsWithNA = [...baseRows, naRow]; this.distributionTotal = total; this.refreshLeaderboard(); this.showLeaderboard=true; }); },
+  nextQuestion(){ if(this.currentIndex===null) return; const next = this.currentIndex + 1; if(next < this.questions.length){ this.openQuestion(next); } },
+  revealAndClose(){ this.reveal=true; this.closeQuestion(); },
+  openNextAfterLeaderboard(){ this.showLeaderboard=false; this.nextQuestion(); },
     toggleReveal(){ this.reveal=!this.reveal; },
     refreshLeaderboard(){ fetch(`/instructor/session/${this.sessionId}/leaderboard`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.leaderboard=d); },
     copySessionCode(){ if(!this.sessionCode) return; navigator.clipboard.writeText(this.sessionCode); },
     copyCode(){ const el=document.querySelector('pre code'); if(!el) return; navigator.clipboard.writeText(el.innerText); },
+    beginLobby(){ if(this.lobbyInterval) clearInterval(this.lobbyInterval); const tick=()=>{ if(!this.sessionId) return; fetch(`/instructor/session/${this.sessionId}/students`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{ this.students=d; }); }; tick(); this.lobbyInterval=setInterval(tick, 3000); },
+    startQuiz(){ if(!this.questions.length){ alert('Load a quiz first'); return; } if(this.lobbyInterval) clearInterval(this.lobbyInterval); this.openQuestion(0); },
+    beginLeaderboardUpdates(){ if(this.leaderboardInterval) return; const tick=()=>{ if(!this.sessionId) return; this.refreshLeaderboard(); }; this.leaderboardInterval=setInterval(tick, 3000); },
   }
 }
 </script>

@@ -17,6 +17,7 @@ settings = get_settings()
 class JoinIn(BaseModel):
     session_code: str
     name: str
+    emoji: str | None = None
 
 class JoinOut(BaseModel):
     student_id: int
@@ -27,6 +28,9 @@ def join(data: JoinIn, db: Session = Depends(get_session)):
     cs = db.scalar(select(CourseSession).where(CourseSession.session_code == data.session_code))
     if not cs:
         raise HTTPException(404, "Session not found")
+    # prevent joining only after session ended; late joiners are allowed
+    if cs.ended:
+        raise HTTPException(403, "Joining is locked; the quiz has already ended")
     # uniqueness of name in session
     existing = db.scalar(
         select(Student).where(Student.session_id == cs.id, Student.display_name == data.name)
@@ -34,7 +38,7 @@ def join(data: JoinIn, db: Session = Depends(get_session)):
     if existing:
         suggestions = suggest_name(cs.id, data.name, db)
         raise HTTPException(status_code=409, detail={"error": "Name taken", "suggestions": suggestions})
-    student = Student(session=cs, display_name=data.name)
+    student = Student(session=cs, display_name=data.name, avatar_emoji=(data.emoji or None))
     db.add(student)
     db.commit()
     db.refresh(student)
@@ -67,7 +71,11 @@ def answer(data: AnswerIn, db: Session = Depends(get_session)):
     # compute elapsed using authoritative server open time if present
     elapsed_ms = data.elapsed_ms
     if student.session.question_opened_at:
-        elapsed_ms = int((datetime.now(timezone.utc) - student.session.question_opened_at).total_seconds() * 1000)
+        opened_at = student.session.question_opened_at
+        # Coerce to UTC-aware if stored as naive in DB
+        if opened_at.tzinfo is None or opened_at.tzinfo.utcoffset(opened_at) is None:
+            opened_at = opened_at.replace(tzinfo=timezone.utc)
+        elapsed_ms = int((datetime.now(timezone.utc) - opened_at).total_seconds() * 1000)
     t_seconds = elapsed_ms / 1000.0
     speed_bonus_max = settings.speed_bonus_max
     score_awarded = compute_score(
@@ -81,14 +89,15 @@ def answer(data: AnswerIn, db: Session = Depends(get_session)):
         student=student,
         question=question,
         choice_id=choice.id,
-        answered_at_ms=data.elapsed_ms,
+        answered_at_ms=elapsed_ms,
         score_awarded=score_awarded,
         is_correct=is_correct,
     )
     db.add(r)
     if is_correct:
         student.total_score += score_awarded
-        student.total_answer_time_ms += elapsed_ms
+    # accumulate time for tie-break regardless of correctness
+    student.total_answer_time_ms += elapsed_ms
     db.commit()
     return {"status": "recorded", "correct": is_correct, "score": score_awarded}
 
@@ -107,6 +116,7 @@ def current(session_code: str, db: Session = Depends(get_session)):
 class PublicQuestionOut(BaseModel):
     index: int
     choices: list[dict]
+    answer_window_seconds: int
 
 @router.get("/public/session/{session_code}/question/{index}", response_model=PublicQuestionOut)
 def public_question(session_code: str, index: int, db: Session = Depends(get_session)):
@@ -118,7 +128,8 @@ def public_question(session_code: str, index: int, db: Session = Depends(get_ses
         raise HTTPException(404)
     return PublicQuestionOut(
         index=index,
-        choices=[{"label": c.label, "text": c.text} for c in question.choices]
+        choices=[{"label": c.label, "text": c.text} for c in question.choices],
+        answer_window_seconds=question.answer_window_seconds,
     )
 
 # --- student export after session end ---

@@ -107,9 +107,30 @@ def open_question(session_id: int, data: OpenQuestionIn, db: Session = Depends(g
     db.commit()
     return {"status": "opened", "index": data.index}
 
+@router.get("/session/{session_id}/students", dependencies=[Depends(require_admin)])
+def list_students(session_id: int, db: Session = Depends(get_session)):
+    cs = db.get(CourseSession, session_id)
+    if not cs:
+        raise HTTPException(404)
+    return [{"id": s.id, "name": s.display_name, "emoji": s.avatar_emoji} for s in sorted(cs.students, key=lambda x: x.display_name.lower())]
+
+@router.get("/session/{session_id}/state", dependencies=[Depends(require_admin)])
+def session_state(session_id: int, db: Session = Depends(get_session)):
+    cs = db.get(CourseSession, session_id)
+    if not cs:
+        raise HTTPException(404)
+    return {
+        "session_id": cs.id,
+        "session_code": cs.session_code,
+        "current_index": cs.current_question_index,
+        "question_open": cs.question_is_open,
+        "ended": cs.ended,
+    }
+
 class CloseOut(BaseModel):
     index: int
     counts: dict[str, int]
+    no_answer: int
 
 @router.post("/session/{session_id}/close", response_model=CloseOut, dependencies=[Depends(require_admin)])
 def close_question(session_id: int, db: Session = Depends(get_session)):
@@ -124,19 +145,39 @@ def close_question(session_id: int, db: Session = Depends(get_session)):
     for r in question.responses:  # type: ignore
         choice = next(c for c in question.choices if c.id == r.choice_id)
         counts[choice.label] = counts.get(choice.label, 0) + 1
-    return CloseOut(index=cs.current_question_index, counts=counts)
+    total_students = len(cs.students)
+    responded = sum(counts.values())
+    no_answer = max(0, total_students - responded)
+    return CloseOut(index=cs.current_question_index, counts=counts, no_answer=no_answer)
 
 @router.get("/session/{session_id}/leaderboard", dependencies=[Depends(require_admin)])
 def leaderboard(session_id: int, db: Session = Depends(get_session)):
     cs = db.get(CourseSession, session_id)
     if not cs:
         raise HTTPException(404)
+    # compute last question
+    last_q = None
+    if cs.current_question_index is not None and cs.quiz:
+        last_q = next((q for q in cs.quiz.questions if q.index == cs.current_question_index), None)
     # top 5 by total_score then by total_answer_time_ms asc
     students = sorted(cs.students, key=lambda s: (-s.total_score, s.total_answer_time_ms))[:5]
-    return [
-        {"name": s.display_name, "score": s.total_score, "time_ms": s.total_answer_time_ms}
-        for s in students
-    ]
+    out = []
+    for s in students:
+        total_correct = sum(1 for r in s.responses if r.is_correct)
+        last_time = None
+        if last_q:
+            lr = next((r for r in s.responses if r.question_id == last_q.id), None)
+            last_time = lr.answered_at_ms if lr else None
+        out.append({
+            "name": s.display_name,
+            "emoji": s.avatar_emoji,
+            "score": s.total_score,
+            "time_ms": s.total_answer_time_ms,
+            "correct": total_correct,
+            "total_time_ms": s.total_answer_time_ms,
+            "last_question_time_ms": last_time,
+        })
+    return out
 
 @router.get("/session/{session_id}/quiz", dependencies=[Depends(require_admin)])
 def quiz_details(session_id: int, db: Session = Depends(get_session)):

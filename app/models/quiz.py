@@ -31,6 +31,7 @@ class Student(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("course_sessions.id", ondelete="CASCADE"))
     display_name: Mapped[str] = mapped_column(String(64))
+    avatar_emoji: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
     total_score: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     total_answer_time_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 

@@ -14,7 +14,29 @@
       </div>
       <div>
         <label class="label" for="name">Display Name</label>
-        <input id="name" x-model="name" class="input" placeholder="Your name" />
+        <div class="flex gap-2 items-center">
+          <input id="name" x-model="name" class="input flex-1" placeholder="Your name" />
+          <span class="text-2xl" x-text="emoji || '🙂'" aria-label="Selected avatar"></span>
+        </div>
+      </div>
+    </div>
+    <div class="mt-4">
+      <label class="label" for="emojiSelect">Avatar (optional)</label>
+      <div class="relative">
+        <input class="input" placeholder="Search emoji…" x-model="emojiQuery" @input="filterEmoji" />
+        <div class="mt-2 relative">
+          <button type="button" class="input flex items-center justify-between" @click="emojiOpen=!emojiOpen">
+            <span class="text-xl" x-text="emoji || '🙂'"></span>
+            <span class="text-[0.7rem] text-slate-400">▼</span>
+          </button>
+          <div class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-700 bg-slate-800 shadow-lg" x-show="emojiOpen" @click.outside="emojiOpen=false">
+            <div class="p-2 grid grid-cols-8 gap-1">
+              <template x-for="e in filteredEmojis" :key="e">
+                <button type="button" class="h-9 w-9 rounded hover:bg-slate-700 text-xl" :class="emoji===e ? 'bg-slate-700' : ''" @click="selectEmoji(e); emojiOpen=false" x-text="e"></button>
+              </template>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="mt-6 flex flex-wrap gap-3">
@@ -32,14 +54,14 @@
         <span class="badge accent" x-text="sessionCode"></span>
         <span class="badge" x-text="name"></span>
       </div>
-      <div class="status-pill" :class="selected ? 'ok' : ''" x-text="selected ? 'Answered' : 'Waiting'" aria-live="polite"></div>
+      <div class="flex items-center gap-3">
+        <button class="btn soft !px-2 !py-1 text-[0.65rem]" @click="leaveSession">Leave</button>
+        <div class="status-pill" :class="selected ? 'ok' : ''" x-text="selected ? 'Answered' : 'Waiting'" aria-live="polite"></div>
+      </div>
     </div>
     <div class="card" aria-labelledby="question-meta-heading">
       <div class="card-header">
         <h3 id="question-meta-heading" class="card-title">Current Question <span class="text-slate-500" x-text="currentIndex===null? '(none)': '#'+(currentIndex+1)"></span></h3>
-        <div class="timer-wrap w-40 ml-auto" x-show="answerChoices.length">
-          <div class="timer-bar" aria-label="Time Remaining"><span :style="'--pct:'+timerPct+'%'" aria-hidden="true"></span></div>
-        </div>
       </div>
       <div x-show="!answerChoices.length" class="text-sm text-slate-400 py-4">Waiting for instructor to open a question…</div>
       <div x-show="answerChoices.length" class="answer-grid" role="group" aria-label="Answer Choices">
@@ -57,13 +79,33 @@
 <script>
 function studentApp(){
   return {
-    sessionCode:'', name:'', studentId:null, joined:false, currentIndex:null, answerChoices:[], selected:null, startMs:0, nameError:null, nameSuggestions:[], timerPct:0, timerInterval:null,
-    join(){ this.nameError=null; this.nameSuggestions=[]; fetch('/student/join',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({session_code:this.sessionCode, name:this.name})}).then(async r=>{ if(!r.ok){ const d= await r.json(); if(r.status===409 && d.detail && d.detail.suggestions){ this.nameError=d.detail.error; this.nameSuggestions=d.detail.suggestions; return; } throw new Error('join failed'); } return r.json();}).then(d=>{ if(!d) return; this.studentId=d.student_id; this.joined=true; this.poll(); setInterval(()=>this.poll(), 3500); }); },
-    poll(){ fetch(`/student/session/${this.sessionCode}/current`).then(r=>r.json()).then(d=>{ if(d.index!==this.currentIndex){ this.currentIndex=d.index; this.selected=null; this.fetchQuestion(); this.startMs=performance.now(); this.startTimer(); } }); },
-    fetchQuestion(){ if(this.currentIndex==null) { this.answerChoices=[]; return; } fetch(`/public/session/${this.sessionCode}/question/${this.currentIndex}`).then(r=>r.json()).then(d=>{ this.answerChoices=d.choices; }); },
-    select(label){ if(this.selected) return; const elapsedMs = performance.now() - this.startMs; fetch('/student/answer',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({student_id:this.studentId, question_index:this.currentIndex, choice_label:label, elapsed_ms: Math.round(elapsedMs)})}).then(r=>r.json()).then(()=>{ this.selected=label; }); },
-    startTimer(){ this.timerPct=0; if(this.timerInterval) clearInterval(this.timerInterval); const total=15000; // placeholder 15s; could fetch config later
-      const start=performance.now(); this.timerInterval=setInterval(()=>{ const dt=performance.now()-start; this.timerPct=Math.min(100, (dt/total)*100); if(dt>=total) clearInterval(this.timerInterval); },250); }
+    sessionCode:'', name:'', emoji:'', studentId:null, joined:false, currentIndex:null, answerChoices:[], selected:null, startMs:0, nameError:null, nameSuggestions:[],
+    emojiOpen:false, emojiQuery:'', allEmojis:[
+      '🙂','😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','😉','😍','😘','😗','😙','😚','😋','😜','🤪','�','🫠','🤓','�😎','🧐','🥳','🤠','🤗','🫶','👏','🙌','👍','👎','✌️','�','🖖','🤟','👌','👊','🤘','🫰','💪',
+      '🧑\u200d💻','👩\u200d💻','👨\u200d💻','🧑\u200d🏫','👩\u200d🏫','👨\u200d🏫','🧑\u200d🎓','👩\u200d🎓','👨\u200d🎓','🧒','👦','👧','👶',
+      '🐶','🐱','🐭','�','🐰','🦊','�','�🐼','🐨','🐯','🦁','�','🐷','🐸','�🐵','🐔','🐧','🐦','�','🐝','🪲','�','�','�'
+    ],
+    filteredEmojis:[],
+    filterEmoji(){ const q=this.emojiQuery.trim(); this.filteredEmojis = !q ? this.allEmojis : this.allEmojis.filter(e=>e.includes(q)); },
+    selectEmoji(e){ this.emoji = e; },
+    saveLocal(){ localStorage.setItem('mcq_student', JSON.stringify({sessionCode:this.sessionCode,name:this.name,emoji:this.emoji,studentId:this.studentId})); },
+    loadLocal(){ try{ const s=JSON.parse(localStorage.getItem('mcq_student')||'{}'); if(s.sessionCode && s.name && s.studentId){ this.sessionCode=s.sessionCode; this.name=s.name; this.emoji=s.emoji||''; this.studentId=s.studentId; this.joined=true; this.poll(); setInterval(()=>this.poll(), 2500); } }catch(e){} },
+    clearLocal(){ localStorage.removeItem('mcq_student'); },
+    join(){ this.nameError=null; this.nameSuggestions=[]; fetch('/student/join',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({session_code:this.sessionCode, name:this.name, emoji: (this.emoji||null)})}).then(async r=>{ if(!r.ok){ const d= await r.json().catch(()=>({})); if(r.status===409 && d.detail && d.detail.suggestions){ this.nameError=d.detail.error; this.nameSuggestions=d.detail.suggestions; return; } if(r.status===403){ alert('This session may have already started or ended. You can still join, but previous questions will be 0 points.'); return; } alert('Join failed'); return; } return r.json();}).then(d=>{ if(!d) return; this.studentId=d.student_id; this.joined=true; this.saveLocal(); this.poll(); setInterval(()=>this.poll(), 2500); }); },
+    leaveSession(){ this.clearLocal(); location.reload(); },
+  poll(){ fetch(`/student/session/${this.sessionCode}/current`).then(r=>r.json()).then(d=>{ if(!d.question_open || d.index===null){ this.answerChoices=[]; this.currentIndex=d.index; return; }
+    if(d.index!==this.currentIndex){ this.currentIndex=d.index; this.selected=null; this.fetchQuestion(); this.startMs=performance.now(); }
+      }); },
+  fetchQuestion(){ if(this.currentIndex==null) { this.answerChoices=[]; return; } fetch(`/student/public/session/${this.sessionCode}/question/${this.currentIndex}`).then(async r=>{ if(!r.ok){ this.answerChoices=[]; return; } const d = await r.json(); this.answerChoices=d.choices; }); },
+    select(label){ if(this.selected || this.currentIndex==null) return; const elapsedMs = performance.now() - this.startMs; const prev=this.selected; this.selected=label; // optimistic highlight
+      fetch('/student/answer',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({student_id:this.studentId, question_index:this.currentIndex, choice_label:label, elapsed_ms: Math.round(elapsedMs)})}).then(async r=>{ const data = await r.json().catch(()=>({})); if(r.ok){ return; } if(r.status===400){ // question not open
+            this.selected=null; this.answerChoices=[]; return; } if(r.status===409){ // already answered
+            // keep selection, do nothing
+            return; }
+          // other errors: revert selection and notify
+          this.selected=prev; if(data && data.detail){ alert(data.detail); }
+      }); },
+    init(){ this.filteredEmojis=this.allEmojis.slice(); this.loadLocal(); },
   }
 }
 </script>
