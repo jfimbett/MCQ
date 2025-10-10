@@ -82,8 +82,12 @@ def load_quiz(session_id: int, data: LoadQuizIn, db: Session = Depends(get_sessi
                 answer_window_seconds=q.answer_window_seconds,
             )
             db.add(question)
-            for ch in q.choices:
-                db.add(Choice(question=question, label=ch.label, text=ch.text, is_correct=ch.is_correct))
+            # Shuffle choices and reassign labels A, B, C, ... to avoid predictable positions
+            chs = list(q.choices)
+            random.shuffle(chs)
+            labels = list(string.ascii_uppercase)
+            for i, ch in enumerate(chs):
+                db.add(Choice(question=question, label=labels[i], text=ch.text, is_correct=ch.is_correct))
     # attach to session
     cs = db.get(CourseSession, session_id)
     if not cs:

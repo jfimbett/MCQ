@@ -28,3 +28,8 @@ async def root(request: Request):
 @app.get("/join", response_class=HTMLResponse)
 async def join(request: Request):
     return templates.TemplateResponse("student.html", {"request": request})
+
+@app.get("/answers.html", response_class=HTMLResponse)
+async def answers(request: Request):
+    # Purely client-side rendered via Alpine.js using /student/answers/{student_id}
+    return templates.TemplateResponse("answers.html", {"request": request})

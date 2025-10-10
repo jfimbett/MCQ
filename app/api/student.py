@@ -104,17 +104,21 @@ def answer(data: AnswerIn, db: Session = Depends(get_session)):
 class CurrentQuestionOut(BaseModel):
     index: int | None
     question_open: bool
+    ended: bool
 
 @router.get("/session/{session_code}/current", response_model=CurrentQuestionOut)
 def current(session_code: str, db: Session = Depends(get_session)):
     cs = db.scalar(select(CourseSession).where(CourseSession.session_code == session_code))
     if not cs:
         raise HTTPException(404)
-    return CurrentQuestionOut(index=cs.current_question_index, question_open=cs.question_is_open)
+    return CurrentQuestionOut(index=cs.current_question_index, question_open=cs.question_is_open, ended=cs.ended)
 
 # --- public minimal question data (choices only) ---
 class PublicQuestionOut(BaseModel):
     index: int
+    prompt: str | None = None
+    code: str | None = None
+    image_url: str | None = None
     choices: list[dict]
     answer_window_seconds: int
 
@@ -128,6 +132,9 @@ def public_question(session_code: str, index: int, db: Session = Depends(get_ses
         raise HTTPException(404)
     return PublicQuestionOut(
         index=index,
+        prompt=question.prompt,
+        code=question.code,
+        image_url=question.image_url,
         choices=[{"label": c.label, "text": c.text} for c in question.choices],
         answer_window_seconds=question.answer_window_seconds,
     )
@@ -148,3 +155,76 @@ def student_export(session_code: str, db: Session = Depends(get_session)):
             "Content-Disposition": f"attachment; filename=session_{cs.session_code}_responses.csv"
         },
     )
+
+# --- per-student answers summary ---
+class AnswerRowOut(BaseModel):
+    question_index: int
+    choice_label: str
+    choice_text: str
+    is_correct: bool
+    score_awarded: int
+
+@router.get("/answers/{student_id}", response_model=list[AnswerRowOut])
+def my_answers(student_id: int, db: Session = Depends(get_session)):
+    student = db.get(Student, student_id)
+    if not student:
+        raise HTTPException(404, "Student not found")
+    # Ensure deterministic order by question index
+    rows: list[AnswerRowOut] = []
+    # Map question_id to (index, choices)
+    q_by_id: dict[int, Question] = {q.id: q for q in (student.session.quiz.questions if student.session and student.session.quiz else [])}
+    for r in sorted(student.responses, key=lambda x: q_by_id.get(x.question_id).index if q_by_id.get(x.question_id) else 0):
+        q = q_by_id.get(r.question_id)
+        if not q:
+            # fallback: skip if question is missing
+            continue
+        ch = next((c for c in q.choices if c.id == r.choice_id), None)
+        rows.append(AnswerRowOut(
+            question_index=q.index,
+            choice_label=ch.label if ch else '?',
+            choice_text=ch.text if ch else '',
+            is_correct=r.is_correct,
+            score_awarded=r.score_awarded,
+        ))
+    return rows
+
+# --- full answers view, includes all questions and which choice the student picked ---
+class ChoiceViewOut(BaseModel):
+    label: str
+    text: str
+    is_correct: bool
+    selected: bool
+
+class QuestionAnswersViewOut(BaseModel):
+    index: int
+    prompt: str | None = None
+    code: str | None = None
+    image_url: str | None = None
+    choices: list[ChoiceViewOut]
+
+@router.get("/answers-full/{student_id}", response_model=list[QuestionAnswersViewOut])
+def my_answers_full(student_id: int, db: Session = Depends(get_session)):
+    student = db.get(Student, student_id)
+    if not student:
+        raise HTTPException(404, "Student not found")
+    cs = student.session
+    if not cs or not cs.quiz:
+        raise HTTPException(404, "Session or quiz not found")
+    if not cs.ended:
+        raise HTTPException(403, "Session not ended yet")
+    # Map question_id -> response
+    resp_by_qid = {r.question_id: r for r in student.responses}
+    out: list[QuestionAnswersViewOut] = []
+    for q in sorted(cs.quiz.questions, key=lambda x: x.index):
+        sel_choice_id = resp_by_qid.get(q.id).choice_id if resp_by_qid.get(q.id) else None
+        choices = [
+            ChoiceViewOut(
+                label=c.label,
+                text=c.text,
+                is_correct=bool(c.is_correct),
+                selected=(c.id == sel_choice_id),
+            )
+            for c in sorted(q.choices, key=lambda cc: cc.label)
+        ]
+        out.append(QuestionAnswersViewOut(index=q.index, prompt=q.prompt, code=q.code, image_url=q.image_url, choices=choices))
+    return out

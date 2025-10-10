@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block content %}
+<div x-data="answersApp()" class="max-w-4xl mx-auto p-6">
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-2xl font-bold">Your Answers</h1>
+    <button class="btn" @click="window.print()">Print / Save as PDF</button>
+  </div>
+  <p class="text-slate-400 text-sm" x-text="subtitle"></p>
+
+  <div class="mt-6 space-y-6">
+    <template x-for="q in full" :key="q.index">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Question <span x-text="q.index+1"></span></h3>
+        </div>
+        <div class="p-4 space-y-3">
+          <h4 class="font-semibold text-base" x-text="q.prompt"></h4>
+          <template x-if="q.image_url">
+            <img :src="q.image_url" alt="Question image" class="rounded-md max-h-64 object-contain" />
+          </template>
+          <template x-if="q.code">
+            <pre class="mt-2"><code class="language-python" x-text="q.code"></code></pre>
+          </template>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4 p-4 pt-0">
+          <template x-for="c in q.choices" :key="c.label">
+            <div class="p-3 rounded-xl border text-sm"
+                 :class="[
+                   c.is_correct ? 'correct border-emerald-500 bg-emerald-500/10' : (c.selected ? 'selected border-sky-500 bg-sky-500/10' : 'border-slate-700 bg-slate-800/40')
+                 ]">
+              <div class="flex items-start gap-3">
+                <div class="h-7 w-7 rounded-md flex items-center justify-center text-[0.7rem] font-semibold"
+                     :class="c.is_correct ? 'bg-emerald-600 text-white' : (c.selected ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-200')"
+                     x-text="c.label"></div>
+                <div class="flex-1 leading-relaxed" x-text="c.text"></div>
+                <div class="text-xs ml-auto" x-text="c.is_correct ? '✔ Correct' : (c.selected ? 'Your choice' : '')"
+                     :class="c.is_correct ? 'text-emerald-400' : (c.selected ? 'text-sky-400' : 'text-slate-500')"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+</div>
+<script>
+function answersApp(){
+  return {
+    full: [],
+    subtitle: '',
+    async init(){
+      const p = new URLSearchParams(location.search);
+      const studentId = p.get('student_id');
+      const autoPrint = p.get('print')==='1';
+      if(!studentId){ this.subtitle = 'Missing student id'; return; }
+      const res = await fetch(`/student/answers-full/${studentId}`);
+      if(!res.ok){ this.subtitle='Could not load answers'; return; }
+      this.full = await res.json();
+      this.subtitle = `${this.full.length} questions total`;
+      this.$nextTick(()=>{ window.hljs && document.querySelectorAll('pre code').forEach(el=>hljs.highlightElement(el)); });
+      if(autoPrint){ this.$nextTick(()=> setTimeout(()=> { window.print(); }, 300)); }
+    }
+  }
+}
+</script>
+<style>
+/* Screen tweaks: slightly stronger borders for readability */
+.card .border { border-color: #475569; }
+
+@media print{
+  /* High-contrast print */
+  html, body { background: #fff !important; color: #000 !important; }
+  * { background-image: none !important; box-shadow: none !important; }
+  .btn{ display:none !important; }
+  .card, .border, table, th, td { border-color: #000 !important; }
+  /* Remove tinted backgrounds which get too light in grayscale */
+  .bg-slate-800, .bg-slate-700, .bg-slate-600, .bg-emerald-500\/10, .bg-sky-500\/10 { background: transparent !important; }
+  /* Make correct/selected obvious in B/W */
+  .correct { border: 2px solid #000 !important; }
+  .selected { border: 2px dashed #000 !important; }
+  .text-emerald-400, .text-sky-400, .text-slate-500 { color: #000 !important; font-weight: 600; }
+}
+</style>
+{% endblock %}

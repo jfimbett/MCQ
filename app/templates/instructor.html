@@ -24,16 +24,23 @@
         <label class="label" for="adminKey">Admin Key</label>
         <input id="adminKey" x-model="adminKey" type="password" class="input" placeholder="••••••" />
       </div>
-      <div class="md:col-span-2">
+      <div class="md:col-span-2" x-show="sessionId">
         <label class="label" for="quizFile">Quiz File</label>
         <div class="flex gap-2">
-          <select id="quizFile" x-model="quizFile" class="input">
+          <select id="quizFile" x-model="quizFile" class="input" :disabled="!sessionId || !quizzes.length">
             <option value="">Select quiz…</option>
             <template x-for="q in quizzes" :key="q"><option :value="q" x-text="q"></option></template>
           </select>
-          <button class="btn outline" @click="loadQuiz" :disabled="!quizFile">Load</button>
+          <button class="btn outline" @click="loadQuiz" :disabled="!sessionId || !quizFile">Load</button>
         </div>
         <p class="text-[0.6rem] mt-1 text-slate-500" x-show="!quizzes.length && sessionId">No quizzes found in /quizzes</p>
+      </div>
+      <!-- Placeholder hint before session creation -->
+      <div class="md:col-span-2" x-show="!sessionId" aria-live="polite">
+        <label class="label" for="quizFile">Quiz File</label>
+        <div class="p-3 rounded border border-dashed border-slate-600 text-slate-400 text-sm">
+          Create a session to select and load a quiz.
+        </div>
       </div>
       <div class="md:col-span-1 flex items-end">
         <button class="btn w-full" @click="createSession" x-show="!sessionId">Create Session</button>
@@ -106,7 +113,7 @@
       </div>
 
       <!-- Results (shown after Reveal) -->
-      <div class="grid lg:grid-cols-2 gap-6" x-show="showLeaderboard">
+  <div class="grid lg:grid-cols-2 gap-6" x-show="showLeaderboard">
         <!-- Distribution -->
         <div class="card">
           <div class="card-header"><h3 class="card-title">Answer Distribution</h3></div>
@@ -148,10 +155,27 @@
               </tr>
             </tbody>
           </table>
-          <div class="mt-4 flex justify-end">
+          <div class="mt-4 flex justify-end gap-2">
+            <button class="btn soft" @click="endSession" :disabled="!showLeaderboard || currentIndex===null || currentIndex<questions.length-1 || isFinished">End Session</button>
             <button class="btn" @click="openNextAfterLeaderboard" :disabled="currentIndex===null || currentIndex>=questions.length-1">Open Next Question</button>
           </div>
         </div>
+      </div>
+      
+      <!-- Final Top-3 Celebration -->
+      <div class="card text-center p-10" x-show="isFinished">
+        <h3 class="card-title mb-4">Top 3 🎉</h3>
+        <div class="flex items-end justify-center gap-6 mt-6">
+          <template x-for="(row, idx) in top3" :key="row.name">
+            <div class="flex flex-col items-center animate-bounce" :style="`animation-delay:${idx*150}ms`">
+              <div class="text-4xl" x-text="row.emoji || '🙂'"></div>
+              <div class="font-bold mt-2" x-text="row.name"></div>
+              <div class="text-emerald-400" x-text="row.score + ' pts'"></div>
+              <div class="mt-2 rounded-t bg-emerald-600/20 w-20" :style="`height:${(3-idx)*30+40}px`"></div>
+            </div>
+          </template>
+        </div>
+        <p class="text-slate-400 mt-6">Great job everyone!</p>
       </div>
     </div>
   </section>
@@ -159,7 +183,7 @@
 <script>
 function instructorApp(){
   return {
-  courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [], students: [], lobbyInterval: null, showLeaderboard:false, answerCounts: {}, distributionRows: [], distributionRowsWithNA: [], distributionTotal: 0,
+  courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [], students: [], lobbyInterval: null, showLeaderboard:false, answerCounts: {}, distributionRows: [], distributionRowsWithNA: [], distributionTotal: 0, isFinished:false, top3:[],
     loadQuizzes(){ fetch('/instructor/quizzes', {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.quizzes=d) },
     reloadQuizzes(){ this.loadQuizzes(); },
   createSession(){ if(!this.adminKey){ alert('Admin key required'); return; } fetch('/instructor/session',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({course_code:this.courseCode||'COURSE'})}).then(r=>r.json()).then(d=>{this.sessionId=d.id;this.sessionCode=d.session_code; this.loadQuizzes(); this.beginLobby();});},
@@ -170,8 +194,14 @@ function instructorApp(){
   nextQuestion(){ if(this.currentIndex===null) return; const next = this.currentIndex + 1; if(next < this.questions.length){ this.openQuestion(next); } },
   revealAndClose(){ this.reveal=true; this.closeQuestion(); },
   openNextAfterLeaderboard(){ this.showLeaderboard=false; this.nextQuestion(); },
+  // Final celebration is now triggered only after End Session
     toggleReveal(){ this.reveal=!this.reveal; },
-    refreshLeaderboard(){ fetch(`/instructor/session/${this.sessionId}/leaderboard`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.leaderboard=d); },
+    refreshLeaderboard(){ fetch(`/instructor/session/${this.sessionId}/leaderboard`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{ this.leaderboard=d; }); },
+    endSession(){
+      if(!this.sessionId) return;
+      fetch(`/instructor/session/${this.sessionId}/end`, {method:'POST', headers:{'X-Admin-Key':this.adminKey}})
+        .then(()=>{ this.isFinished=true; this.showLeaderboard=true; this.top3 = (this.leaderboard||[]).slice(0,3); });
+    },
     copySessionCode(){ if(!this.sessionCode) return; navigator.clipboard.writeText(this.sessionCode); },
     copyCode(){ const el=document.querySelector('pre code'); if(!el) return; navigator.clipboard.writeText(el.innerText); },
     beginLobby(){ if(this.lobbyInterval) clearInterval(this.lobbyInterval); const tick=()=>{ if(!this.sessionId) return; fetch(`/instructor/session/${this.sessionId}/students`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{ this.students=d; }); }; tick(); this.lobbyInterval=setInterval(tick, 3000); },

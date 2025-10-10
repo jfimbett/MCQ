@@ -2,199 +2,305 @@ slug: sample-python-extended
 title: Python Fundamentals Mega Quiz
 description: 20 assorted Python multiple-choice questions covering syntax, data structures, functions, and gotchas.
 questions:
-  - prompt: What is the output of len([1, 2, 3])?
-    code: |
-      nums = [1, 2, 3]
-      print(len(nums))
+  - prompt: What other programming language is Interpreted like Python?
+    code: 
     choices:
-      - {label: A, text: '2', is_correct: false}
-      - {label: B, text: '3', is_correct: true}
-      - {label: C, text: 'len', is_correct: false}
-      - {label: D, text: 'TypeError', is_correct: false}
-  - prompt: What does this list comprehension produce?
+      - {label: A, text: 'C++', is_correct: false}
+      - {label: B, text: 'JavaScript', is_correct: true}
+      - {label: C, text: 'Fortran', is_correct: false}
+      - {label: D, text: 'Python is the only interpreted language', is_correct: false}
+  - prompt: What are the two characteristics that objects in Python have?
+    code: 
+    choices:
+      - {label: A, text: 'attributes and methods', is_correct: true}
+      - {label: B, text: 'attributes and type hints', is_correct: false}
+      - {label: C, text: 'type hints and documentation', is_correct: false}
+      - {label: D, text: 'dictionaries and methods', is_correct: false}
+  - prompt: What was the first High-Level Programming Language?
+    code: 
+    choices:
+      - {label: A, text: 'Python', is_correct: false}
+      - {label: B, text: 'Java', is_correct: false}
+      - {label: C, text: 'Fortran', is_correct: true}
+      - {label: D, text: 'C', is_correct: false}
+  - prompt: The following is false for languages that use Static Typing:
+    code: 
+    choices:
+      - {label: A, text: 'Type checking is done at compile time', is_correct: false}
+      - {label: B, text: 'Variables have fixed types', is_correct: false}
+      - {label: C, text: 'Type checking is done at runtime', is_correct: true}
+      - {label: D, text: 'Examples include C, Java, and Rust', is_correct: false}
+  - prompt: What is the output of the following code?
     code: |
-      result = [i*i for i in range(3)]
+      print(f"5 + 3*2")
+    choices:
+      - {label: A, text: '16', is_correct: false}
+      - {label: B, text: '11', is_correct: false}
+      - {label: C, text: 'Error', is_correct: false}
+      - {label: D, text: '5 + 3*2', is_correct: true}
+  - prompt: The following is false about Python warnings:
+    code: 
+    choices:
+      - {label: A, text: 'Warnings indicate potential issues', is_correct: false}
+      - {label: B, text: 'Warnings are always fatal', is_correct: true}
+      - {label: C, text: 'Warnings can be controlled with the warnings module',
+        is_correct: false}
+      - {label: D, text: 'Warnings do not stop program execution', is_correct: false}
+  - prompt: The following is true about Python hints:
+    code: 
+    choices:
+      - {label: A, text: 'Type hints are enforced at runtime', is_correct: false}
+      - {label: B, text: 'Type hints improve code readability', is_correct: true}
+      - {label: C, text: 'Type hints are mandatory in Python', is_correct: false}
+      - {label: D, text: 'Type hints are a form of comments', is_correct: false}
+  - prompt: What is the output of the following code?
+    code: |
+      s = "hello"
+      print(s[:2]+s[3:])
+    choices:
+      - {label: A, text: 'helo', is_correct: true}
+      - {label: B, text: 'hello', is_correct: false}
+      - {label: C, text: 'hllo', is_correct: false}
+      - {label: D, text: 'Error', is_correct: false}
+  - prompt: What can happen when you convert a spanish text to ASCII?
+    code: 
+    choices:
+      - {label: A, text: 'Nothing, all characters are preserved', is_correct: false}
+      - {label: B, text: 'Some characters may be lost or misrepresented', is_correct: true}
+      - {label: C, text: 'It is not possible to convert a text in spanish to ASCII', is_correct: false}
+      - {label: D, text: 'None of the above', is_correct: false}
+  - prompt: Why do floats take less memory than integers in Python?
+    code: 
+    choices:
+      - {label: A, text: 'Floats are always smaller numbers', is_correct: false}
+      - {label: B, text: 'Floats are fixed-size (C double) while Python ints are arbitrary precision objects', is_correct: true}
+      - {label: C, text: 'Integers are stored as strings', is_correct: false}
+      - {label: D, text: 'None of the above', is_correct: false}
+  - prompt: What is the output of the following code?
+    code: |
+      a = True
+      b = 5
+      print(a+b)
+    choices:
+      - {label: A, text: 'Error', is_correct: false}
+      - {label: B, text: '6', is_correct: true}
+      - {label: C, text: 'True5', is_correct: false}
+      - {label: D, text: 'False5', is_correct: false}
+  - prompt: What is the output of the following code?
+    code: |
+      result = [2*i for i in range(3)]
+      result += [10]
       print(result)
     choices:
-      - {label: A, text: '[0, 1, 4]', is_correct: true}
-      - {label: B, text: '[1, 4, 9]', is_correct: false}
-      - {label: C, text: 'Generator', is_correct: false}
+      - {label: A, text: '[0, 2, 4, 10]', is_correct: true}
+      - {label: B, text: '[0, 2, 4]', is_correct: false}
+      - {label: C, text: '[10]', is_correct: false}
       - {label: D, text: 'Error', is_correct: false}
-  - prompt: What is printed?
-    code: |
-      x = 'abc'
-      print(x[::-1])
+  - prompt: What is the complexity of accessing an element in a Python dictionary by key?
+    code: 
     choices:
-      - {label: A, text: 'abc', is_correct: false}
-      - {label: B, text: 'cba', is_correct: true}
-      - {label: C, text: 'bac', is_correct: false}
-      - {label: D, text: 'IndexError', is_correct: false}
-  - prompt: What is the type of value?
+      - {label: A, text: 'O(1)', is_correct: true}
+      - {label: B, text: 'O(n)', is_correct: false}
+      - {label: C, text: 'O(log n)', is_correct: false}
+      - {label: D, text: 'O(2^n)', is_correct: false}
+  - prompt: Output of the following code?
     code: |
-      value = (x for x in range(5))
-      print(type(value).__name__)
-    choices:
-      - {label: A, text: 'list', is_correct: false}
-      - {label: B, text: 'tuple', is_correct: false}
-      - {label: C, text: 'generator', is_correct: true}
-      - {label: D, text: 'range', is_correct: false}
-  - prompt: What gets printed?
-    code: |
-      d = {'a': 1}
-      print(d.get('b', 99))
-    choices:
-      - {label: A, text: 'KeyError', is_correct: false}
-      - {label: B, text: 'None', is_correct: false}
-      - {label: C, text: '99', is_correct: true}
-      - {label: D, text: '1', is_correct: false}
-  - prompt: What is the value of total?
-    code: |
-      def add(x, y, z=0):
-          return x + y + z
-      total = add(2, 3)
-      print(total)
-    choices:
-      - {label: A, text: '2', is_correct: false}
-      - {label: B, text: '3', is_correct: false}
-      - {label: C, text: '5', is_correct: true}
-      - {label: D, text: 'TypeError', is_correct: false}
-  - prompt: What is printed?
-    code: |
-      def f(values=[]):
-          values.append(len(values))
-          return values
-      a = f()
-      b = f()
-      print(b)
-    choices:
-      - {label: A, text: '[0]', is_correct: false}
-      - {label: B, text: '[0, 1]', is_correct: true}
-      - {label: C, text: '[1, 2]', is_correct: false}
-      - {label: D, text: '[]', is_correct: false}
-  - prompt: What is the set length?
-    code: |
-      s = {1, 2, 2, 3}
-      print(len(s))
-    choices:
-      - {label: A, text: '2', is_correct: false}
-      - {label: B, text: '3', is_correct: true}
-      - {label: C, text: '4', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: Output?
-    code: |
-      try:
-          1 / 0
-      except ZeroDivisionError:
-          print('A')
-      except Exception:
-          print('B')
-    choices:
-      - {label: A, text: 'A', is_correct: true}
-      - {label: B, text: 'B', is_correct: false}
-      - {label: C, text: 'A B', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: What is printed?
-    code: |
-      x = [1, 2, 3]
-      y = x
-      y.append(4)
-      print(x)
-    choices:
-      - {label: A, text: '[1, 2, 3]', is_correct: false}
-      - {label: B, text: '[1, 2, 3, 4]', is_correct: true}
-      - {label: C, text: '[]', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: Slice result?
-    code: |
-      data = [10,20,30,40,50]
-      print(data[1:4])
-    choices:
-      - {label: A, text: '[10, 20, 30, 40]', is_correct: false}
-      - {label: B, text: '[20, 30, 40]', is_correct: true}
-      - {label: C, text: '[20, 30]', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: Dict comprehension output?
-    code: |
-      result = {c: ord(c) for c in 'ab'}
-      print(result)
-    choices:
-      - {label: A, text: "{'a': 97}", is_correct: false}
-      - {label: B, text: "{'a': 97, 'b': 98}", is_correct: true}
-      - {label: C, text: "{'a': 96, 'b': 97}", is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: What prints?
-    code: |
-      a = [1, 2]
-      b = a[:]
-      b.append(3)
+      a = (1,2,3)
+      a[1] = 4
       print(a)
     choices:
-      - {label: A, text: '[1, 2]', is_correct: true}
-      - {label: B, text: '[1, 2, 3]', is_correct: false}
-      - {label: C, text: '[]', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: Boolean expression value?
+      - {label: A, text: '(1, 4, 3)', is_correct: false}
+      - {label: B, text: '(1, 2, 3)', is_correct: false}
+      - {label: C, text: 'Error', is_correct: true}
+      - {label: D, text: '[1, 4, 3]', is_correct: false}
+  - prompt: What is the output of the following code?
     code: |
-      print(bool([]) or bool(0) or bool('hello'))
+      elif True:
+          print(1)
+      elif False:
+          print(2)
+      else:
+          print(3)
+
     choices:
-      - {label: A, text: 'False', is_correct: false}
-      - {label: B, text: 'True', is_correct: true}
-      - {label: C, text: 'None', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
-  - prompt: What is printed?
-    code: |
-      for i in range(3):
-          if i == 1:
-              continue
-          print(i, end=' ')
-    choices:
-      - {label: A, text: '0 1 2 ', is_correct: false}
-      - {label: B, text: '0 2 ', is_correct: true}
-      - {label: C, text: '1 2 ', is_correct: false}
-      - {label: D, text: '0 1 ', is_correct: false}
-  - prompt: f-string result?
+      - {label: A, text: '1', is_correct: false}
+      - {label: B, text: '2', is_correct: false}
+      - {label: C, text: '3', is_correct: false}
+      - {label: D, text: 'Error', is_correct: true}
+  - prompt: Value of x?
     code: |
       x = 5
-      print(f"{x*2}")
+      x = x*2 if x%2 == 0 else x*2 + 1 if x%3 == 0 else 10
     choices:
       - {label: A, text: 'x*2', is_correct: false}
       - {label: B, text: '10', is_correct: true}
       - {label: C, text: '{10}', is_correct: false}
       - {label: D, text: 'Error', is_correct: false}
-  - prompt: What is printed?
+  - prompt: Output of the following code?
     code: |
-      items = (n for n in range(3))
-      print(list(items))
-      print(list(items))
+      x = [0,1,2]
+      y = [i for i in x]
+      for i in zip(x,y):
+          print(i)
     choices:
-      - {label: A, text: '[[0,1,2],[0,1,2]]', is_correct: false}
-      - {label: B, text: '[], []', is_correct: false}
-      - {label: C, text: '[0, 1, 2] then []', is_correct: true}
+      - {label: A, text: '(0, 0)\n(1, 1)\n(2, 2)', is_correct: true}
+      - {label: B, text: '[0, 0]\n[1, 1]\n[2, 2]', is_correct: false}
+      - {label: C, text: '0 0\n1 1\n2 2', is_correct: false}
       - {label: D, text: 'Error', is_correct: false}
-  - prompt: String join output?
+  - prompt: What is the value of x after executing the following code?
     code: |
-      print('-'.join(['a','b','c']))
+      x = 2 
+      for i in range(5):
+          if i%2 == 0:
+              x += i
+          elif i==5:
+              break
+          else:
+              continue
     choices:
-      - {label: A, text: 'a-b-c', is_correct: true}
-      - {label: B, text: 'abc', is_correct: false}
-      - {label: C, text: 'a b c', is_correct: false}
+      - {label: A, text: '8', is_correct: true}
+      - {label: B, text: '10', is_correct: false}
+      - {label: C, text: '6', is_correct: false}
       - {label: D, text: 'Error', is_correct: false}
-  - prompt: enumerate usage
+  - prompt: Output of the following code?
     code: |
-      for idx, val in enumerate(['x','y']):
-          print(idx, val)
+      x=1
+      x+= x*2 + 3 
+      k = 1
+      while False:
+          x+=k
+          k+=1
+          if k>3:
+              break
+
     choices:
-      - {label: A, text: '0 x\n1 y', is_correct: true}
-      - {label: B, text: '1 x\n2 y', is_correct: false}
-      - {label: C, text: 'x 0\ny 1', is_correct: false}
+      - {label: A, text: '6', is_correct: true}
+      - {label: B, text: '10', is_correct: false}
+      - {label: C, text: '1', is_correct: false}
       - {label: D, text: 'Error', is_correct: false}
-  - prompt: What is printed?
+  - prompt: Output of the following code?
     code: |
       def foo(a, b=2, *args, **kw):
-          print(a, b, args, kw)
-      foo(1, 5, 7, 8, k=9)
+          return
+          return a+b
+      print(foo(1, *[3,4], **{"k":9}))
     choices:
-      - {label: A, text: '1 5 (7, 8) {"k": 9}', is_correct: true}
-      - {label: B, text: '1 2 (7, 8) {}', is_correct: false}
-      - {label: C, text: '1 5 [] {k:9}', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
+      - {label: A, text: 'None', is_correct: true}
+      - {label: B, text: '6', is_correct: false}
+      - {label: C, text: 'Error', is_correct: false}
+      - {label: D, text: '1', is_correct: false}
+  - prompt: What is the mistake in the definition of the following decorator?
+    code: |
+      def my_decorator(func):
+          def wrapper(*args, **kwargs):
+              print("Before function call")
+              result = func(*args, **kwargs)
+              print("After function call")
+              return result
+          return func
+
+    choices:
+      - {label: A, text: 'The wrapper function should not accept arguments', is_correct: false}
+      - {label: B, text: 'The decorator should return the wrapper function instead of func', is_correct: true}
+      - {label: C, text: 'The decorator should not print anything', is_correct: false}
+      - {label: D, text: 'There is no mistake', is_correct: false }
+  - prompt: Why are numpy arrays faster than lists?
+    code: 
+    choices:
+      - {label: A, text: 'Numpy arrays use less memory and support vectorized operations', is_correct: true}
+      - {label: B, text: 'Numpy arrays are implemented in Python', is_correct: false}
+      - {label: C, text: 'Lists are always faster than numpy arrays', is_correct: false}
+      - {label: D, text: 'Numpy arrays do not support mathematical operations', is_correct: false}
+  - prompt: For numbers between 0 and 100, what the caveat of switching from np.int64 to np.int8?
+    code: 
+    choices:
+      - {label: A, text: 'np.int8 can represent larger numbers than np.int64', is_correct: false}
+      - {label: B, text: 'np.int8 can lead to overflow errors for numbers > 127', is_correct: true}
+      - {label: C, text: 'There is no difference in range between np.int8 and np.int64', is_correct: false}
+      - {label: D, text: 'np.int64 uses less memory than np.int8', is_correct: false}
+  - prompt: What is the output of the following code?
+    code: |
+      import pandas as pd
+      df = pd.DataFrame({'A': [1, 1, 2], 'B': [4, 5, 6]})
+      df2 = df.groupby('A').sum()
+      print(df2['B'].sum())
+    choices:
+      - {label: A, text: '15', is_correct: true}
+      - {label: B, text: '6', is_correct: false}
+      - {label: C, text: 'Error', is_correct: false}
+      - {label: D, text: '4', is_correct: false}
+  - prompt: What is the mistake with the following code?
+    code: |
+      class MyClass:
+          def __init__(a,b,c):
+              self.a = a
+              self.b = b
+              self.c = c
+      obj = MyClass(1,2,3)
+      print(obj.a)
+    choices:
+      - {label: A, text: 'The __init__ method should not have parameters', is_correct: false}
+      - {label: B, text: 'The first parameter of __init__ should be self', is_correct: true}
+      - {label: C, text: 'There is no mistake', is_correct: false}
+      - {label: D, text: 'The class should not have an __init__ method', is_correct: false}
+  - prompt: The following is false about Python attributes:
+    code:
+    choices:
+      - {label: A, text: 'Attributes are variables associated with an object', is_correct: false}
+      - {label: B, text: 'Attributes can be accessed using dot notation', is_correct: false}
+      - {label: C, text: 'Attributes are always private and cannot be accessed directly', is_correct: true}
+      - {label: D, text: 'Attributes can store data or functions', is_correct: false}
+  - prompt: What is the output of the following code?
+    code: |
+      class Vector2D():
+          def __init__(self, x, y):
+              self.x = x
+              self.y = y
+          
+          def __mul__(self, other):
+              return Vector2D(self.x * other.x, self.y * other.y)
+      v1 = Vector2D(2, 3)
+      v2 = 3*v1
+      print(v2.x, v2.y)
+    choices:
+      - {label: A, text: '6 9', is_correct: false}
+      - {label: B, text: '2 3', is_correct: false}
+      - {label: C, text: 'Error', is_correct: true}
+      - {label: D, text: '3 6', is_correct: false}
+  - prompt: The time that an algorithm takes as a function of the input size is g(n)= 10n, what is the Big-O notation of g(n)?
+    code: 
+    choices:
+      - {label: A, text: 'O(10n)', is_correct: false}
+      - {label: B, text: 'O(n)', is_correct: true}
+      - {label: C, text: 'O(n^2)', is_correct: false}
+      - {label: D, text: 'O(log n)', is_correct: false}
+  - prompt: An algorithm takes time g(n)= 3n^2 + 5n + 2, what is the Big-O notation of g(n)?
+    code: 
+    choices:
+      - {label: A, text: 'O(n)', is_correct: false}
+      - {label: B, text: 'O(n^2)', is_correct: true}
+      - {label: C, text: 'O(3n^2)', is_correct: false}
+      - {label: D, text: 'O(3n^2 + 5n + 2)', is_correct: false}
+  - prompt: What complexity is not considered efficient?
+    code: 
+    choices:
+      - {label: A, text: 'O(n)', is_correct: false}
+      - {label: B, text: 'O(log n)', is_correct: false}
+      - {label: C, text: 'O(n log n)', is_correct: false}
+      - {label: D, text: 'O(2^n)', is_correct: true}
+  - prompt: An algorithm iterates with a linear complexity over a list of size n, and each iteration it performs a task with complexity O(1), what is the overall complexity of the algorithm?
+    code: 
+    choices:
+      - {label: A, text: 'O(1)', is_correct: false}
+      - {label: B, text: 'O(n)', is_correct: true}
+      - {label: C, text: 'O(n^2)', is_correct: false}
+      - {label: D, text: 'O(n+1)', is_correct: false}
+  - prompt: If an algorithm has the following run time for an input of 5 and 6, what is the complexity of the algorithm?
+    code: |
+      Input size: 5, 6.05 μs ± 18.8 ns per loop (mean ± std. dev. of 7 runs, 100,000 loops each)
+      Input size: 6, 13.7 μs ± 20.2 ns per loop (mean ± std. dev. of 7 runs, 100,000 loops each)
+    choices:
+      - {label: A, text: 'O(n)', is_correct: false}
+      - {label: B, text: 'O(n^2)', is_correct: false}
+      - {label: C, text: 'O(log n)', is_correct: false}
+      - {label: D, text: 'O(2^n)', is_correct: true}
