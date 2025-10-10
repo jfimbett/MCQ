@@ -184,9 +184,12 @@
 function instructorApp(){
   return {
   courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [], students: [], lobbyInterval: null, showLeaderboard:false, answerCounts: {}, distributionRows: [], distributionRowsWithNA: [], distributionTotal: 0, isFinished:false, top3:[],
+    saveLocal(){ try{ localStorage.setItem('mcq_instructor', JSON.stringify({adminKey:this.adminKey||'', sessionId:this.sessionId, sessionCode:this.sessionCode||''})); }catch(e){} },
+    loadLocal(){ try{ const s = JSON.parse(localStorage.getItem('mcq_instructor')||'{}'); if(s.adminKey) this.adminKey = s.adminKey; if(s.sessionId) this.sessionId = s.sessionId; if(s.sessionCode) this.sessionCode = s.sessionCode; }catch(e){} },
+    clearLocal(){ try{ localStorage.removeItem('mcq_instructor'); }catch(e){} },
     loadQuizzes(){ fetch('/instructor/quizzes', {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.quizzes=d) },
     reloadQuizzes(){ this.loadQuizzes(); },
-  createSession(){ if(!this.adminKey){ alert('Admin key required'); return; } fetch('/instructor/session',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({course_code:this.courseCode||'COURSE'})}).then(r=>r.json()).then(d=>{this.sessionId=d.id;this.sessionCode=d.session_code; this.loadQuizzes(); this.beginLobby();});},
+  createSession(){ if(!this.adminKey){ alert('Admin key required'); return; } fetch('/instructor/session',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({course_code:this.courseCode||'COURSE'})}).then(r=>r.json()).then(d=>{this.sessionId=d.id;this.sessionCode=d.session_code; this.saveLocal(); this.loadQuizzes(); this.beginLobby();});},
     loadQuiz(){ if(!this.quizFile) return; fetch(`/instructor/session/${this.sessionId}/load-quiz`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({filename:this.quizFile})}).then(r=>r.json()).then(()=>{ this.fetchQuestions(); }); },
     fetchQuestions(){ fetch(`/instructor/session/${this.sessionId}/quiz`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{this.questions=d.questions;}); },
   openQuestion(i){ fetch(`/instructor/session/${this.sessionId}/open`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':this.adminKey},body:JSON.stringify({index:i})}).then(()=>{ this.currentIndex=i; this.currentQuestion=this.questions.find(q=>q.index===i); this.reveal=false; this.showLeaderboard=false; this.$nextTick(()=>{ window.hljs && document.querySelectorAll('pre code').forEach(el=>hljs.highlightElement(el)); });}); },
@@ -207,6 +210,30 @@ function instructorApp(){
     beginLobby(){ if(this.lobbyInterval) clearInterval(this.lobbyInterval); const tick=()=>{ if(!this.sessionId) return; fetch(`/instructor/session/${this.sessionId}/students`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>{ this.students=d; }); }; tick(); this.lobbyInterval=setInterval(tick, 3000); },
     startQuiz(){ if(!this.questions.length){ alert('Load a quiz first'); return; } if(this.lobbyInterval) clearInterval(this.lobbyInterval); this.openQuestion(0); },
     beginLeaderboardUpdates(){ if(this.leaderboardInterval) return; const tick=()=>{ if(!this.sessionId) return; this.refreshLeaderboard(); }; this.leaderboardInterval=setInterval(tick, 3000); },
+    // Restore session after accidental reload
+    async restoreSession(){
+      if(!this.sessionId) return;
+      try{
+        const st = await fetch(`/instructor/session/${this.sessionId}/state`, {headers:{'X-Admin-Key':this.adminKey}}).then(r=> r.ok ? r.json() : null);
+        if(!st) return;
+        this.sessionCode = st.session_code;
+        this.isFinished = !!st.ended;
+        await this.fetchQuestions();
+        if(st.current_index === null){
+          this.currentIndex = null; this.currentQuestion = null; this.showLeaderboard=false; this.reveal=false; this.beginLobby();
+        } else {
+          this.currentIndex = st.current_index;
+          this.currentQuestion = (this.questions||[]).find(q=>q.index===this.currentIndex) || null;
+          this.showLeaderboard = false; this.reveal = false;
+        }
+      } finally {
+        this.saveLocal();
+      }
+    },
+    init(){ this.loadLocal(); if(this.adminKey){ this.reloadQuizzes(); } if(this.sessionId){ this.restoreSession(); }
+      // Persist admin key changes automatically every few seconds
+      setInterval(()=>this.saveLocal(), 5000);
+    },
   }
 }
 </script>

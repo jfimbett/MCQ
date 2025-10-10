@@ -1,4 +1,4 @@
-slug: sample-python-extended
+slug: python-mcq-v2
 title: Python Fundamentals Mega Quiz
 description: 20 assorted Python multiple-choice questions covering syntax, data structures, functions, and gotchas.
 questions:
@@ -23,7 +23,7 @@ questions:
       - {label: B, text: 'Java', is_correct: false}
       - {label: C, text: 'Fortran', is_correct: true}
       - {label: D, text: 'C', is_correct: false}
-  - prompt: The following is false for languages that use Static Typing:
+  - prompt: "The following is false for languages that use Static Typing:"
     code: 
     choices:
       - {label: A, text: 'Type checking is done at compile time', is_correct: false}
@@ -38,15 +38,14 @@ questions:
       - {label: B, text: '11', is_correct: false}
       - {label: C, text: 'Error', is_correct: false}
       - {label: D, text: '5 + 3*2', is_correct: true}
-  - prompt: The following is false about Python warnings:
+  - prompt: "The following is false about Python warnings:"
     code: 
     choices:
       - {label: A, text: 'Warnings indicate potential issues', is_correct: false}
       - {label: B, text: 'Warnings are always fatal', is_correct: true}
-      - {label: C, text: 'Warnings can be controlled with the warnings module',
-        is_correct: false}
+      - {label: C, text: 'Warnings can be controlled with the warnings module', is_correct: false}
       - {label: D, text: 'Warnings do not stop program execution', is_correct: false}
-  - prompt: The following is true about Python hints:
+  - prompt: "The following is true about Python hints:"
     code: 
     choices:
       - {label: A, text: 'Type hints are enforced at runtime', is_correct: false}
@@ -73,7 +72,7 @@ questions:
     code: 
     choices:
       - {label: A, text: 'Floats are always smaller numbers', is_correct: false}
-      - {label: B, text: 'Floats are fixed-size (C double) while Python ints are arbitrary precision objects', is_correct: true}
+      - {label: B, text: 'Floats are represented in scientific notation requiring less memory', is_correct: true}
       - {label: C, text: 'Integers are stored as strings', is_correct: false}
       - {label: D, text: 'None of the above', is_correct: false}
   - prompt: What is the output of the following code?
@@ -134,18 +133,20 @@ questions:
     choices:
       - {label: A, text: 'x*2', is_correct: false}
       - {label: B, text: '10', is_correct: true}
-      - {label: C, text: '{10}', is_correct: false}
-      - {label: D, text: 'Error', is_correct: false}
+      - {label: C, text: '0', is_correct: false}
+      - {label: D, text: '11', is_correct: false}
   - prompt: Output of the following code?
     code: |
       x = [0,1,2]
       y = [i for i in x]
+      i = 0
       for i in zip(x,y):
-          print(i)
+          continue
+      print(i[1])
     choices:
-      - {label: A, text: '(0, 0)\n(1, 1)\n(2, 2)', is_correct: true}
-      - {label: B, text: '[0, 0]\n[1, 1]\n[2, 2]', is_correct: false}
-      - {label: C, text: '0 0\n1 1\n2 2', is_correct: false}
+      - {label: A, text: '0', is_correct: false}
+      - {label: B, text: '1', is_correct: false}
+      - {label: C, text: '2', is_correct: true}
       - {label: D, text: 'Error', is_correct: false}
   - prompt: What is the value of x after executing the following code?
     code: |
@@ -211,11 +212,11 @@ questions:
       - {label: B, text: 'Numpy arrays are implemented in Python', is_correct: false}
       - {label: C, text: 'Lists are always faster than numpy arrays', is_correct: false}
       - {label: D, text: 'Numpy arrays do not support mathematical operations', is_correct: false}
-  - prompt: For numbers between 0 and 100, what the caveat of switching from np.int64 to np.int8?
+  - prompt: For numbers between 0 and 100, what are the issues of switching from np.int64 to np.int8?
     code: 
     choices:
       - {label: A, text: 'np.int8 can represent larger numbers than np.int64', is_correct: false}
-      - {label: B, text: 'np.int8 can lead to overflow errors for numbers > 127', is_correct: true}
+      - {label: B, text: 'There are no issues', is_correct: true}
       - {label: C, text: 'There is no difference in range between np.int8 and np.int64', is_correct: false}
       - {label: D, text: 'np.int64 uses less memory than np.int8', is_correct: false}
   - prompt: What is the output of the following code?
@@ -243,7 +244,7 @@ questions:
       - {label: B, text: 'The first parameter of __init__ should be self', is_correct: true}
       - {label: C, text: 'There is no mistake', is_correct: false}
       - {label: D, text: 'The class should not have an __init__ method', is_correct: false}
-  - prompt: The following is false about Python attributes:
+  - prompt: "The following is false about Python attributes:"
     code:
     choices:
       - {label: A, text: 'Attributes are variables associated with an object', is_correct: false}
