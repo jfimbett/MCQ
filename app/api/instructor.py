@@ -145,8 +145,16 @@ def close_question(session_id: int, db: Session = Depends(get_session)):
     db.commit()
     # counts
     question = next((q for q in cs.quiz.questions if q.index == cs.current_question_index), None)  # type: ignore
+    
+    # Filter responses by current session to avoid counting previous sessions
+    responses = db.scalars(
+        select(Response)
+        .where(Response.session_id == session_id)
+        .where(Response.question_id == question.id)
+    ).all()
+
     counts: dict[str, int] = {}
-    for r in question.responses:  # type: ignore
+    for r in responses:  # type: ignore
         choice = next(c for c in question.choices if c.id == r.choice_id)
         counts[choice.label] = counts.get(choice.label, 0) + 1
     total_students = len(cs.students)

@@ -13,6 +13,8 @@
           <p class="text-xl font-bold tracking-wider" x-text="sessionCode || '-' "></p>
         </div>
         <button class="btn soft text-[.65rem]" @click="copySessionCode" x-show="sessionCode">Copy</button>
+        <button class="btn danger text-[.65rem]" @click="endSession" x-show="!isFinished">End</button>
+        <button class="btn outline text-[.65rem]" @click="resetState" x-show="isFinished">Reset</button>
       </div>
     </div>
     <div class="grid md:grid-cols-5 gap-5">
@@ -184,8 +186,28 @@
 function instructorApp(){
   return {
   courseCode: '', adminKey:'', sessionId: null, sessionCode: '', quizzes: [], quizFile: '', questions: [], currentIndex: null, currentQuestion: null, reveal:false, leaderboard: [], students: [], lobbyInterval: null, showLeaderboard:false, answerCounts: {}, distributionRows: [], distributionRowsWithNA: [], distributionTotal: 0, isFinished:false, top3:[],
-    saveLocal(){ try{ localStorage.setItem('mcq_instructor', JSON.stringify({adminKey:this.adminKey||'', sessionId:this.sessionId, sessionCode:this.sessionCode||''})); }catch(e){} },
-    loadLocal(){ try{ const s = JSON.parse(localStorage.getItem('mcq_instructor')||'{}'); if(s.adminKey) this.adminKey = s.adminKey; if(s.sessionId) this.sessionId = s.sessionId; if(s.sessionCode) this.sessionCode = s.sessionCode; }catch(e){} },
+    saveLocal(){
+      try{
+        const payload = {
+          adminKey: this.adminKey || '',
+          courseCode: this.courseCode || '',
+        };
+        if(this.sessionId && !this.isFinished){
+          payload.sessionId = this.sessionId;
+          payload.sessionCode = this.sessionCode || '';
+        }
+        localStorage.setItem('mcq_instructor', JSON.stringify(payload));
+      }catch(e){}
+    },
+    loadLocal(){
+      try{
+        const s = JSON.parse(localStorage.getItem('mcq_instructor')||'{}');
+        if(typeof s.courseCode === 'string'){ this.courseCode = s.courseCode; }
+        if(s.adminKey) this.adminKey = s.adminKey;
+        if(s.sessionId) this.sessionId = s.sessionId;
+        if(s.sessionCode) this.sessionCode = s.sessionCode;
+      }catch(e){ this.courseCode = ''; }
+    },
     clearLocal(){ try{ localStorage.removeItem('mcq_instructor'); }catch(e){} },
     loadQuizzes(){ fetch('/instructor/quizzes', {headers:{'X-Admin-Key':this.adminKey}}).then(r=>r.json()).then(d=>this.quizzes=d) },
     reloadQuizzes(){ this.loadQuizzes(); },
@@ -203,7 +225,7 @@ function instructorApp(){
     endSession(){
       if(!this.sessionId) return;
       fetch(`/instructor/session/${this.sessionId}/end`, {method:'POST', headers:{'X-Admin-Key':this.adminKey}})
-        .then(()=>{ this.isFinished=true; this.showLeaderboard=true; this.top3 = (this.leaderboard||[]).slice(0,3); });
+        .then(()=>{ this.isFinished=true; this.showLeaderboard=true; this.top3 = (this.leaderboard||[]).slice(0,3); this.clearLocal(); });
     },
     copySessionCode(){ if(!this.sessionCode) return; navigator.clipboard.writeText(this.sessionCode); },
     copyCode(){ const el=document.querySelector('pre code'); if(!el) return; navigator.clipboard.writeText(el.innerText); },
@@ -230,7 +252,35 @@ function instructorApp(){
         this.saveLocal();
       }
     },
-    init(){ this.loadLocal(); if(this.adminKey){ this.reloadQuizzes(); } if(this.sessionId){ this.restoreSession(); }
+    resetState(){
+      if(this.lobbyInterval) { clearInterval(this.lobbyInterval); this.lobbyInterval=null; }
+      if(this.leaderboardInterval) { clearInterval(this.leaderboardInterval); this.leaderboardInterval=null; }
+      this.courseCode = '';
+      this.sessionId = null;
+      this.sessionCode = '';
+      this.quizFile = '';
+      this.questions = [];
+      this.currentIndex = null;
+      this.currentQuestion = null;
+      this.reveal = false;
+      this.leaderboard = [];
+      this.students = [];
+      this.showLeaderboard = false;
+      this.answerCounts = {};
+      this.distributionRows = [];
+      this.distributionRowsWithNA = [];
+      this.distributionTotal = 0;
+      this.isFinished = false;
+      this.top3 = [];
+      this.clearLocal();
+    },
+    init(){
+      this.loadLocal();
+      if(typeof this.courseCode !== 'string' || this.courseCode.startsWith('[object')){
+        this.courseCode = '';
+      }
+      if(this.adminKey){ this.reloadQuizzes(); }
+      if(this.sessionId){ this.restoreSession(); }
       // Persist admin key changes automatically every few seconds
       setInterval(()=>this.saveLocal(), 5000);
     },
